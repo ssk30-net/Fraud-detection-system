@@ -1,0 +1,19 @@
+# requirements.txt
+# Fraud Detection System — Python Dependencies
+#
+# Note: All Spark, Delta Lake, and Databricks libraries are
+# pre-installed on the Databricks Community Edition cluster.
+# These packages are only needed for local development/testing
+# outside of Databricks.
+
+# Core Spark & Delta (pre-installed on Databricks)
+pyspark==3.5.0
+delta-spark==3.1.0
+
+# Data generation (used in notebook 01)
+# All are Python standard library — no install needed:
+#   uuid, random, datetime, csv
+
+# Utilities
+python-dateutil==2.9.0
+pytz==2024.1

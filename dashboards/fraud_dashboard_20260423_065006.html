@@ -1,0 +1,896 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Detection Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #2d3748;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 14px 32px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .header-content {
+            max-width: 1850px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a202c;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-icon {
+            width: 28px;
+            height: 28px;
+            background: #3182ce;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header-meta { font-size: 12px; color: #718096; }
+        .open-tab-btn {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(49, 130, 206, 0.3);
+        }
+        .open-tab-btn:hover { background: #2c5aa0; transform: translateY(-1px); box-shadow: 0 4px 8px rgba(49, 130, 206, 0.4); }
+        .nav-tabs {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0 32px;
+        }
+        .nav-tabs-content {
+            max-width: 1850px;
+            margin: 0 auto;
+            display: flex;
+            gap: 2px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #718096;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: #3182ce; background: #f7fafc; }
+        .tab-btn.active { color: #3182ce; border-bottom-color: #3182ce; }
+        .container {
+            max-width: 1850px;
+            margin: 0 auto;
+            padding: 14px 32px;
+            height: calc(100vh - 108px);
+            overflow-y: auto;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .kpi-label {
+            font-size: 10px;
+            color: #718096;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 2px;
+        }
+        .kpi-subtext { font-size: 10px; color: #a0aec0; }
+        .kpi-card.danger .kpi-value { color: #e53e3e; }
+        .kpi-card.warning .kpi-value { color: #dd6b20; }
+        .kpi-card.success .kpi-value { color: #38a169; }
+        .overview-grid {
+            display: grid;
+            grid-template-columns: 600px 600px 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+            justify-content: start;
+        }
+        .chart-card-large {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            width: 600px;
+            height: 600px;
+        }
+        .chart-card-wide {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            width: 100%;
+            height: 300px;
+        }
+        .chart-card {
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .chart-title {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chart-icon {
+            width: 20px;
+            height: 20px;
+            background: #edf2f7;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        .top-frauds-card {
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .top-frauds-card h3 {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .fraud-item {
+            padding: 7px 0;
+            border-bottom: 1px solid #f7fafc;
+        }
+        .fraud-item:last-child { border-bottom: none; }
+        .fraud-amount {
+            font-size: 14px;
+            font-weight: 600;
+            color: #e53e3e;
+            margin-bottom: 2px;
+        }
+        .fraud-details {
+            font-size: 9px;
+            color: #718096;
+        }
+        .fraud-score {
+            display: inline-block;
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+        .table-container {
+            background: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 14px;
+        }
+        .table-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .table-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #f7fafc;
+            padding: 8px 16px;
+            text-align: left;
+            font-size: 10px;
+            color: #4a5568;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #f7fafc;
+            font-size: 12px;
+            color: #2d3748;
+        }
+        tr:hover td { background: #f7fafc; }
+        tr:last-child td { border-bottom: none; }
+        .progress-container { padding: 16px; }
+        .progress-item { margin-bottom: 14px; }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .progress-label { font-weight: 600; color: #2d3748; }
+        .progress-value { color: #718096; }
+        .progress-bar {
+            background: #edf2f7;
+            border-radius: 4px;
+            height: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        .progress-fill.success { background: #48bb78; }
+        .progress-fill.warning { background: #ed8936; }
+        .progress-fill.danger { background: #f56565; }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .badge.success { background: #c6f6d5; color: #22543d; }
+        .badge.warning { background: #feebc8; color: #7c2d12; }
+        .badge.danger { background: #fed7d7; color: #742a2a; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>
+                <div class="header-icon">F</div>
+                Fraud Detection Dashboard
+            </h1>
+            <div class="header-right">
+                <div class="header-meta">Last updated: 2026-04-22 01:51:02.570496</div>
+                <button class="open-tab-btn" onclick="openInNewTab()">Open in New Tab</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="nav-tabs">
+        <div class="nav-tabs-content">
+            <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="showTab('detection')">Detection Rules</button>
+            <button class="tab-btn" onclick="showTab('alerts')">Active Alerts</button>
+            <button class="tab-btn" onclick="showTab('geography')">Geographic Analysis</button>
+            <button class="tab-btn" onclick="showTab('pipeline')">Pipeline Health</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- TAB 1: OVERVIEW -->
+        <div id="overview" class="tab-content active">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Transactions</div>
+                    <div class="kpi-value">6,008</div>
+                    <div class="kpi-subtext">Processed in pipeline</div>
+                </div>
+                <div class="kpi-card danger">
+                    <div class="kpi-label">Confirmed Fraud</div>
+                    <div class="kpi-value">1,719</div>
+                    <div class="kpi-subtext">87.5% of all transactions</div>
+                </div>
+                <div class="kpi-card warning">
+                    <div class="kpi-label">Under Review</div>
+                    <div class="kpi-value">3,538</div>
+                    <div class="kpi-subtext">Awaiting investigation</div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">Fraud Exposure</div>
+                    <div class="kpi-value">$22,156,478.43</div>
+                    <div class="kpi-subtext">Total fraud value detected</div>
+                </div>
+            </div>
+            
+            <div class="overview-grid">
+                <div class="chart-card-large">
+                    <div class="chart-title"><div class="chart-icon">D</div>Fraud Label Distribution</div>
+                    <canvas id="labelChart" height="540"></canvas>
+                </div>
+                <div class="chart-card-large">
+                    <div class="chart-title"><div class="chart-icon">M</div>Merchant Category Risk</div>
+                    <canvas id="merchantChart" height="540"></canvas>
+                </div>
+                <div class="top-frauds-card">
+                    <h3><div class="chart-icon">!</div>Top 5 Fraud Cases</h3>
+                    
+                    <div class="fraud-item">
+                        <div class="fraud-amount">$46,273.98</div>
+                        <div class="fraud-details">
+                            grocery
+                            <span class="fraud-score">1.000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="fraud-item">
+                        <div class="fraud-amount">$4,047.09</div>
+                        <div class="fraud-details">
+                            electronics
+                            <span class="fraud-score">1.000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="fraud-item">
+                        <div class="fraud-amount">$2,949.76</div>
+                        <div class="fraud-details">
+                            travel
+                            <span class="fraud-score">1.000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="fraud-item">
+                        <div class="fraud-amount">$40,618.48</div>
+                        <div class="fraud-details">
+                            travel
+                            <span class="fraud-score">1.000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="fraud-item">
+                        <div class="fraud-amount">$40,618.48</div>
+                        <div class="fraud-details">
+                            travel
+                            <span class="fraud-score">1.000</span>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+            <div class="chart-card-wide">
+                <div class="chart-title"><div class="chart-icon">T</div>Transaction Volume Timeline</div>
+                <canvas id="hourChart" height="230"></canvas>
+            </div>
+        </div>
+        
+        <!-- TAB 2: DETECTION RULES -->
+        <div id="detection" class="tab-content">
+            <div class="table-container">
+                <div class="table-header"><h3>Detection Rule Performance Metrics</h3></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rule Name</th>
+                            <th style="text-align:center">Fired</th>
+                            <th style="text-align:center">True Positive</th>
+                            <th style="text-align:center">False Positive</th>
+                            <th>Precision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        <tr>
+            <td>R1_high_amount_spike</td>
+            <td style="text-align:center;color:#718096">862</td>
+            <td style="text-align:center;color:#48bb78">862</td>
+            <td style="text-align:center;color:#f56565">0</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#48bb78;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">100.0%</span>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td>R2_location_anomaly</td>
+            <td style="text-align:center;color:#718096">4,855</td>
+            <td style="text-align:center;color:#48bb78">4,855</td>
+            <td style="text-align:center;color:#f56565">0</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#48bb78;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">100.0%</span>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td>R3_burst_activity</td>
+            <td style="text-align:center;color:#718096">1,260</td>
+            <td style="text-align:center;color:#48bb78">1,260</td>
+            <td style="text-align:center;color:#f56565">0</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#48bb78;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">100.0%</span>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td>R6_velocity_risk</td>
+            <td style="text-align:center;color:#718096">595</td>
+            <td style="text-align:center;color:#48bb78">595</td>
+            <td style="text-align:center;color:#f56565">0</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#48bb78;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">100.0%</span>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td>R4_night_transaction</td>
+            <td style="text-align:center;color:#718096">6,008</td>
+            <td style="text-align:center;color:#48bb78">5,257</td>
+            <td style="text-align:center;color:#f56565">751</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#48bb78;width:87%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">87.5%</span>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td>R5_new_account_high_value</td>
+            <td style="text-align:center;color:#718096">0</td>
+            <td style="text-align:center;color:#48bb78">0</td>
+            <td style="text-align:center;color:#f56565">0</td>
+            <td>
+                <div style="background:#edf2f7;border-radius:4px;height:24px;width:100%;position:relative">
+                    <div style="background:#f56565;width:0%;height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px">
+                        <span style="color:#fff;font-size:12px;font-weight:600">0.0%</span>
+                    </div>
+                </div>
+            </td>
+        </tr></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- TAB 3: ACTIVE ALERTS -->
+        <div id="alerts" class="tab-content">
+            <div class="table-container">
+                <div class="table-header"><h3>Top Priority Fraud Alerts</h3></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>User ID</th>
+                            <th style="text-align:right">Amount</th>
+                            <th style="text-align:center">Fraud Score</th>
+                            <th>Detection Reasons</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1e188f26-ea3...</td>
+            <td style="color:#718096">user_832...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$46,273.98</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1aef904b-027...</td>
+            <td style="color:#718096">user_502...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$4,047.09</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1c954ef7-d35...</td>
+            <td style="color:#718096">user_430...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$2,949.76</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1daca3d4-500...</td>
+            <td style="color:#718096">user_24...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$40,618.48</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">12d69ca2-fb8...</td>
+            <td style="color:#718096">user_24...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$40,618.48</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1a55698f-8bb...</td>
+            <td style="color:#718096">user_300...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$3,141.32</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">0dfcd91a-720...</td>
+            <td style="color:#718096">user_430...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$2,949.76</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">1895617b-2cc...</td>
+            <td style="color:#718096">user_342...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$14,099.10</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">146a7905-b16...</td>
+            <td style="color:#718096">user_822...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$44,885.20</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr>
+        <tr>
+            <td style="font-family:monospace;color:#718096">258d22c3-eea...</td>
+            <td style="color:#718096">user_242...</td>
+            <td style="text-align:right;color:#2d3748;font-weight:600">$41,332.23</td>
+            <td style="text-align:center">
+                <span class="badge danger">1.000</span>
+            </td>
+            <td style="color:#718096;font-size:13px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | BURST_ACTIV...</td>
+        </tr></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- TAB 4: GEOGRAPHIC ANALYSIS -->
+        <div id="geography" class="tab-content">
+            <div class="table-container">
+                <div class="table-header"><h3>Fraud Patterns by Location</h3></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>City</th>
+                            <th>Country</th>
+                            <th style="text-align:center">Total Transactions</th>
+                            <th style="text-align:center">Fraud Count</th>
+                            <th style="text-align:center">Fraud Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        <tr>
+            <td style="font-weight:600">Mumbai</td>
+            <td style="color:#718096">India</td>
+            <td style="text-align:center;color:#718096">1,960</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">1,693</td>
+            <td style="text-align:center">
+                <span class="badge danger">86.4%</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-weight:600">Bangalore</td>
+            <td style="color:#718096">India</td>
+            <td style="text-align:center;color:#718096">1,943</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">1,683</td>
+            <td style="text-align:center">
+                <span class="badge danger">86.6%</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-weight:600">Chennai</td>
+            <td style="color:#718096">India</td>
+            <td style="text-align:center;color:#718096">1,889</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">1,665</td>
+            <td style="text-align:center">
+                <span class="badge danger">88.1%</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-weight:600">New York</td>
+            <td style="color:#718096">International</td>
+            <td style="text-align:center;color:#718096">94</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">94</td>
+            <td style="text-align:center">
+                <span class="badge danger">100.0%</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-weight:600">Singapore</td>
+            <td style="color:#718096">International</td>
+            <td style="text-align:center;color:#718096">66</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">66</td>
+            <td style="text-align:center">
+                <span class="badge danger">100.0%</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-weight:600">Dubai</td>
+            <td style="color:#718096">International</td>
+            <td style="text-align:center;color:#718096">56</td>
+            <td style="text-align:center;color:#f56565;font-weight:600">56</td>
+            <td style="text-align:center">
+                <span class="badge danger">100.0%</span>
+            </td>
+        </tr></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- TAB 5: PIPELINE HEALTH -->
+        <div id="pipeline" class="tab-content">
+            <div class="table-container">
+                <div class="table-header"><h3>Data Pipeline Lineage & Retention</h3></div>
+                <div class="progress-container">
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">1_raw_transactions</span>
+            <span class="progress-value">6,008 rows (100.0%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill success" style="width:100.0%"></div>
+        </div>
+    </div>
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">2_bronze_transactions</span>
+            <span class="progress-value">6,008 rows (100.0%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill success" style="width:100.0%"></div>
+        </div>
+    </div>
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">3_silver_transactions</span>
+            <span class="progress-value">6,008 rows (100.0%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill success" style="width:100.0%"></div>
+        </div>
+    </div>
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">4_gold_fraud_scored</span>
+            <span class="progress-value">6,008 rows (100.0%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill success" style="width:100.0%"></div>
+        </div>
+    </div>
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">5_gold_fraud_alerts</span>
+            <span class="progress-value">5,257 rows (87.5%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill success" style="width:87.5%"></div>
+        </div>
+    </div>
+    <div class="progress-item">
+        <div class="progress-header">
+            <span class="progress-label">6_users_reference</span>
+            <span class="progress-value">1,000 rows (16.6%)</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill danger" style="width:16.6%"></div>
+        </div>
+    </div></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function openInNewTab() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+        }
+        
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        new Chart(document.getElementById('labelChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['FRAUD', 'REVIEW', 'CLEAN'],
+                datasets: [{
+                    data: [1719, 3538, 751],
+                    backgroundColor: ['#e53e3e', '#dd6b20', '#38a169'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: 20 },
+                plugins: { 
+                    legend: { 
+                        position: 'bottom', 
+                        labels: { color: '#2d3748', font: { size: 14 }, padding: 15, boxWidth: 20 } 
+                    } 
+                }
+            }
+        });
+        
+        new Chart(document.getElementById('hourChart'), {
+            type: 'line',
+            data: {
+                labels: ["1"],
+                datasets: [
+                    {
+                        label: 'Total Transactions',
+                        data: [6008],
+                        borderColor: '#3182ce',
+                        backgroundColor: 'rgba(49, 130, 206, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Fraud Detected',
+                        data: [5257],
+                        borderColor: '#e53e3e',
+                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { left: 10, right: 10, top: 10, bottom: 10 } },
+                interaction: { mode: 'index', intersect: false },
+                plugins: { 
+                    legend: { 
+                        position: 'top', 
+                        labels: { color: '#2d3748', font: { size: 13 }, padding: 12, boxWidth: 15 } 
+                    } 
+                },
+                scales: {
+                    x: { 
+                        ticks: { color: '#718096', font: { size: 11 }, maxRotation: 0 }, 
+                        grid: { display: false } 
+                    },
+                    y: { 
+                        ticks: { 
+                            color: '#718096', 
+                            font: { size: 11 },
+                            maxTicksLimit: 6
+                        }, 
+                        grid: { color: '#e2e8f0' } 
+                    }
+                }
+            }
+        });
+        
+        new Chart(document.getElementById('merchantChart'), {
+            type: 'bar',
+            data: {
+                labels: ["grocery","electronics","travel"],
+                datasets: [
+                    { 
+                        label: 'Total Transactions', 
+                        data: [2027,2013,1968], 
+                        backgroundColor: '#3182ce',
+                        barThickness: 60
+                    },
+                    { 
+                        label: 'Fraud Cases', 
+                        data: [1769,1758,1730], 
+                        backgroundColor: '#e53e3e',
+                        barThickness: 60
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: 20 },
+                plugins: { 
+                    legend: { 
+                        position: 'top', 
+                        labels: { color: '#2d3748', font: { size: 14 }, padding: 15, boxWidth: 20 } 
+                    } 
+                },
+                scales: {
+                    x: { 
+                        ticks: { color: '#718096', font: { size: 13 } }, 
+                        grid: { display: false } 
+                    },
+                    y: { 
+                        ticks: { 
+                            color: '#718096', 
+                            font: { size: 13 },
+                            maxTicksLimit: 8,
+                            stepSize: 1000
+                        }, 
+                        grid: { color: '#e2e8f0' } 
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

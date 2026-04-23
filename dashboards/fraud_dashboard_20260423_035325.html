@@ -1,0 +1,591 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Fraud Detection Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            padding: 24px;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle { color: #94a3b8; margin-bottom: 32px; font-size: 14px; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .kpi-label { font-size: 12px; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .kpi-value { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+        .kpi-subtext { font-size: 13px; color: #64748b; }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .chart-card {
+            background: #1e293b;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .chart-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: #e2e8f0; }
+        .table-container {
+            background: #1e293b;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #0f172a;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+        tr:hover { background: #334155; }
+        .section-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin: 40px 0 20px 0;
+            color: #e2e8f0;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Fraud Detection Dashboard</h1>
+        <div class="subtitle">Real-time fraud monitoring • Last updated: 2026-04-22 01:51:02.570496</div>
+        
+        <!-- KPI CARDS -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Transactions</div>
+                <div class="kpi-value">6,008</div>
+                <div class="kpi-subtext">Processed in pipeline</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Confirmed Fraud</div>
+                <div class="kpi-value" style="color:#ef4444">1,719</div>
+                <div class="kpi-subtext">87.5% of all transactions</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Under Review</div>
+                <div class="kpi-value" style="color:#f59e0b">3,538</div>
+                <div class="kpi-subtext">Awaiting investigation</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Fraud Exposure</div>
+                <div class="kpi-value" style="color:#22c55e">$22,156,478.43</div>
+                <div class="kpi-subtext">Total fraud value detected</div>
+            </div>
+        </div>
+        
+        <!-- CHARTS -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-title">🍩 Fraud Label Distribution</div>
+                <canvas id="labelChart" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">🕒 Fraud by Hour of Day</div>
+                <canvas id="hourChart" height="200"></canvas>
+            </div>
+            <div class="chart-card" style="grid-column: span 2;">
+                <div class="chart-title">🏪 Fraud by Merchant Category</div>
+                <canvas id="merchantChart" height="180"></canvas>
+            </div>
+        </div>
+        
+        <!-- RULE PERFORMANCE TABLE -->
+        <div class="section-title">⚙️ Detection Rule Performance</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rule Name</th>
+                        <th style="text-align:center">Fired</th>
+                        <th style="text-align:center">True +</th>
+                        <th style="text-align:center">False +</th>
+                        <th>Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R1_high_amount_spike</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">862</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">862</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">0</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#22c55e;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        100.0%
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R2_location_anomaly</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">4,855</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">4,855</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">0</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#22c55e;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        100.0%
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R3_burst_activity</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">1,260</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">1,260</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">0</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#22c55e;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        100.0%
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R6_velocity_risk</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">595</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">595</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">0</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#22c55e;width:100%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        100.0%
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R4_night_transaction</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">6,008</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">5,257</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">751</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#22c55e;width:87%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        87.5%
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-weight:600;color:#e2e8f0">R5_new_account_high_value</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">0</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e">0</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">0</td>
+            <td style="padding:8px 12px">
+                <div style="background:#1e293b;border-radius:4px;height:18px;width:100%">
+                    <div style="background:#ef4444;width:0%;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">
+                        0.0%
+                    </div>
+                </div>
+            </td>
+        </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- TOP ALERTS -->
+        <div class="section-title">🚨 Top Priority Fraud Alerts</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>User ID</th>
+                        <th style="text-align:right">Amount</th>
+                        <th style="text-align:center">Score</th>
+                        <th>Reasons</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1e188f26-ea3...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_832...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$46,273.98</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1aef904b-027...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_502...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$4,047.09</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1c954ef7-d35...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_430...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$2,949.76</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1daca3d4-500...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_24...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$40,618.48</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">12d69ca2-fb8...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_24...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$40,618.48</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1a55698f-8bb...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_300...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$3,141.32</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">0dfcd91a-720...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_430...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$2,949.76</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">1895617b-2cc...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_342...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$14,099.10</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">146a7905-b16...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_822...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$44,885.20</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;font-family:monospace;color:#94a3b8">258d22c3-eea...</td>
+            <td style="padding:8px 12px;color:#e2e8f0">user_242...</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600">$41,332.23</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    1.000
+                </span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;font-size:12px">HIGH_AMOUNT_SPIKE | LOCATION_ANOMALY | B...</td>
+        </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- GEOGRAPHIC TABLE -->
+        <div class="section-title">🌍 Geographic Fraud Intelligence</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>City</th>
+                        <th>Country</th>
+                        <th style="text-align:center">Total Txns</th>
+                        <th style="text-align:center">Fraud Count</th>
+                        <th style="text-align:center">Fraud Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">Mumbai</td>
+            <td style="padding:8px 12px;color:#94a3b8">India</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">1,960</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">1,693</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    86.4%
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">Bangalore</td>
+            <td style="padding:8px 12px;color:#94a3b8">India</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">1,943</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">1,683</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    86.6%
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">Chennai</td>
+            <td style="padding:8px 12px;color:#94a3b8">India</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">1,889</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">1,665</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    88.1%
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">New York</td>
+            <td style="padding:8px 12px;color:#94a3b8">International</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">94</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">94</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    100.0%
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">Singapore</td>
+            <td style="padding:8px 12px;color:#94a3b8">International</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">66</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">66</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    100.0%
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:8px 12px;color:#e2e8f0;font-weight:600">Dubai</td>
+            <td style="padding:8px 12px;color:#94a3b8">International</td>
+            <td style="padding:8px 12px;text-align:center;color:#94a3b8">56</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444">56</td>
+            <td style="padding:8px 12px;text-align:center">
+                <span style="background:#ef4444;color:#fff;padding:4px 8px;border-radius:4px;font-weight:600;font-size:11px">
+                    100.0%
+                </span>
+            </td>
+        </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- PIPELINE LINEAGE -->
+        <div class="section-title">🔗 Pipeline Lineage & Data Retention</div>
+        <div class="table-container">
+            
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">1_raw_transactions</span>
+            <span style="color:#94a3b8">6,008 rows (100.0%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#22c55e;width:100.0%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">2_bronze_transactions</span>
+            <span style="color:#94a3b8">6,008 rows (100.0%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#22c55e;width:100.0%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">3_silver_transactions</span>
+            <span style="color:#94a3b8">6,008 rows (100.0%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#22c55e;width:100.0%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">4_gold_fraud_scored</span>
+            <span style="color:#94a3b8">6,008 rows (100.0%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#22c55e;width:100.0%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">5_gold_fraud_alerts</span>
+            <span style="color:#94a3b8">5,257 rows (87.5%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#22c55e;width:87.5%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+    <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-weight:600;color:#e2e8f0">6_users_reference</span>
+            <span style="color:#94a3b8">1,000 rows (16.6%)</span>
+        </div>
+        <div style="background:#1e293b;border-radius:4px;height:20px;width:100%">
+            <div style="background:#ef4444;width:16.6%;height:100%;border-radius:4px"></div>
+        </div>
+    </div>
+        </div>
+    </div>
+    
+    <script>
+        // Label Distribution Chart
+        new Chart(document.getElementById('labelChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['FRAUD', 'REVIEW', 'CLEAN'],
+                datasets: [{
+                    data: [1719, 3538, 751],
+                    backgroundColor: ['#ef4444', '#f59e0b', '#22c55e'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#94a3b8' } }
+                }
+            }
+        });
+        
+        // Hourly Chart
+        new Chart(document.getElementById('hourChart'), {
+            type: 'line',
+            data: {
+                labels: ["1"],
+                datasets: [
+                    {
+                        label: 'Total Transactions',
+                        data: [6008],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59,130,246,0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Fraud',
+                        data: [5257],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239,68,68,0.1)',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: '#94a3b8' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                }
+            }
+        });
+        
+        // Merchant Chart
+        new Chart(document.getElementById('merchantChart'), {
+            type: 'bar',
+            data: {
+                labels: ["grocery","electronics","travel"],
+                datasets: [
+                    {
+                        label: 'Total Transactions',
+                        data: [2027,2013,1968],
+                        backgroundColor: '#3b82f6'
+                    },
+                    {
+                        label: 'Fraud',
+                        data: [1769,1758,1730],
+                        backgroundColor: '#ef4444'
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: '#94a3b8' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

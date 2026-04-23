@@ -1,0 +1,89 @@
+# =============================================================================
+# .gitignore — Fraud Detection System
+# =============================================================================
+
+# ── Python ────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# ── Virtual Environments ──────────────────────
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ── Jupyter / Databricks Notebooks ───────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+**/.ipynb_checkpoints
+
+# ── Spark / Delta Lake ────────────────────────
+spark-warehouse/
+derby.log
+metastore_db/
+__pycache__/
+_delta_log/
+checkpoint/
+checkpoints/
+
+# ── Data Files (never commit raw data) ────────
+*.csv
+*.parquet
+*.json.gz
+*.avro
+*.orc
+# Exception: keep the sample file
+!data_sample/sample_transactions.json
+
+# ── IDE & OS ──────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ──────────────────────────────────────
+*.log
+logs/
+log/
+
+# ── Secrets & Credentials (NEVER commit) ──────
+.env
+.env.*
+secrets.py
+credentials.py
+*.pem
+*.key
+*.token
+databricks.cfg
+~/.databrickscfg
+
+# ── Test & Coverage ───────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+coverage.xml
+*.cover
